@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Exec=/home/darioarzaba/.custom-keyboard-layout-setter.sh
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+Name[en_US]=Custom keyboard layout setter
+Name=Custom keyboard layout setter
+Comment[en_US]=Sets the keyboard layout to /usr/share/X11/xkb/symbols/custom
+Comment=Sets the keyboard layout to /usr/share/X11/xkb/symbols/custom
+X-GNOME-Autostart-Delay=5

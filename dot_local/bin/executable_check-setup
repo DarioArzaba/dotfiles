@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# check-setup: verify this Linux Mint machine is set up the way it should be.
+# Usage: check-setup          (exit code = number of failures, 0 = all green)
+# Lines:  ✓ ok   ✗ missing/broken   ! optional / worth a look
+# Every ✗ and ! prints a "↳ fix:" line with a command or step to try.
+
+PASS=0 FAIL=0 WARN=0
+G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' B=$'\e[1;36m' D=$'\e[2m' N=$'\e[0m'
+
+ok()   { printf "  ${G}✓${N} %s\n" "$1"; PASS=$((PASS+1)); }
+bad()  { printf "  ${R}✗${N} %s\n" "$1"; [ -n "${2:-}" ] && printf "      ${D}↳ fix: %s${N}\n" "$2"; FAIL=$((FAIL+1)); }
+warn() { printf "  ${Y}!${N} %s\n" "$1"; [ -n "${2:-}" ] && printf "      ${D}↳ fix: %s${N}\n" "$2"; WARN=$((WARN+1)); }
+section() { printf "\n${B}%s${N}\n" "$1"; }
+
+# check "label" "fix hint" command...   -> ✓ if the command succeeds, ✗ + hint otherwise
+check() { local l=$1 f=$2; shift 2; if "$@" >/dev/null 2>&1; then ok "$l"; else bad "$l" "$f"; fi; }
+# soft  "label" "fix hint" command...   -> ✓ or ! (for preferences / optional things)
+soft()  { local l=$1 f=$2; shift 2; if "$@" >/dev/null 2>&1; then ok "$l"; else warn "$l" "$f"; fi; }
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+NVIM_DATA="$HOME/.local/share/nvim"
+NVIM_CFG="$HOME/.config/nvim"
+
+# ---------------------------------------------------------------------------
+section "System"
+if DRV=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1) && [ -n "$DRV" ]; then
+  if grep -q "Open Kernel Module" /proc/driver/nvidia/version 2>/dev/null; then FLAVOR=open; else FLAVOR=proprietary; fi
+  ok "NVIDIA driver $DRV loaded ($FLAVOR kernel module)"
+  CUR=${DRV%%.*}
+  NEWEST=$(apt-cache search --names-only "^nvidia-driver-[0-9]+-open$" 2>/dev/null \
+           | grep -oE 'nvidia-driver-[0-9]+' | grep -oE '[0-9]+$' | sort -n | tail -1)
+  if [ -n "$NEWEST" ] && [ "$NEWEST" -gt "$CUR" ]; then
+    warn "Newer NVIDIA driver available: $NEWEST (you have $CUR)" \
+         "open Driver Manager, select nvidia-driver-$NEWEST-open, apply and reboot"
+  else
+    ok "NVIDIA driver is the newest packaged version ($CUR)"
+  fi
+else
+  bad "NVIDIA driver not loaded (nvidia-smi failed)" \
+      "open Driver Manager, select the nvidia-driver-XXX-open entry, apply and reboot"
+fi
+check "User in libvirt group (virtualization)" \
+      'sudo usermod -aG libvirt $USER   then log out and back in' \
+      bash -c 'id -nG | grep -qw libvirt'
+check "libvirtd running or socket-activated (virtualization)" \
+      "sudo systemctl enable --now libvirtd.socket" \
+      bash -c 'systemctl is-active --quiet libvirtd || systemctl is-active --quiet libvirtd.socket'
+soft "Timeshift weekly snapshots on" \
+     "open Timeshift > Settings > Schedule > tick Weekly" \
+     grep -Eq '"schedule_weekly"[[:space:]]*:[[:space:]]*"true"' /etc/timeshift/timeshift.json
+UPG=$(apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep -c '^Inst ')
+if [ "$UPG" -eq 0 ]; then ok "No pending apt upgrades"
+else warn "$UPG apt upgrades pending" "install them from Update Manager, or: sudo apt update && sudo apt upgrade"; fi
+
+# ---------------------------------------------------------------------------
+section "Keyboard (Caps Lock delay fix)"
+check "xkb symbols file /usr/share/X11/xkb/symbols/custom" \
+      "re-run the 'sudo tee /usr/share/X11/xkb/symbols/custom' block from your setup notes" \
+      test -f /usr/share/X11/xkb/symbols/custom
+check "Layout setter script is executable" \
+      "chmod +x ~/.custom-keyboard-layout-setter.sh" \
+      test -x "$HOME/.custom-keyboard-layout-setter.sh"
+check "Autostart entry present" \
+      "re-create ~/.config/autostart/custom-setter.sh.desktop from your setup notes" \
+      test -f "$HOME/.config/autostart/custom-setter.sh.desktop"
+check "Active layout is 'custom'" \
+      "run ~/.custom-keyboard-layout-setter.sh; if it resets at login, add X-GNOME-Autostart-Delay=5 to the autostart file" \
+      bash -c 'setxkbmap -query | grep -Eq "^layout:[[:space:]]+custom"'
+
+# ---------------------------------------------------------------------------
+section "Apt repositories and keys"
+check "WezTerm repo + key" \
+      "re-run the WezTerm repo commands (curl gpg key + wezterm.sources) from your notes" \
+      test -f /etc/apt/sources.list.d/wezterm.sources -a -f /usr/share/keyrings/wezterm-fury.gpg
+check "Spotify repo + key" \
+      "re-run the Spotify curl/gpg command, saving the key to /usr/share/keyrings/spotify.gpg" \
+      test -f /etc/apt/sources.list.d/spotify.list -a -f /usr/share/keyrings/spotify.gpg
+check "Spotify repo uses signed-by" \
+      'echo "deb [signed-by=/usr/share/keyrings/spotify.gpg] https://repository.spotify.com stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list' \
+      grep -q 'signed-by=/usr/share/keyrings/spotify.gpg' /etc/apt/sources.list.d/spotify.list
+check "Google Chrome repo" \
+      "reinstall Chrome from its .deb; it adds its repo again" \
+      bash -c 'ls /etc/apt/sources.list.d/google-chrome.* >/dev/null'
+SPOT_KEYS=$(ls /etc/apt/trusted.gpg.d/ 2>/dev/null | grep -i spotify | tr '\n' ' ')
+if [ -n "$SPOT_KEYS" ]; then
+  warn "Spotify key also in global /etc/apt/trusted.gpg.d: $SPOT_KEYS" \
+       "sudo rm /etc/apt/trusted.gpg.d/*spotify*   (if it keeps coming back after Spotify updates, ignore it)"
+else
+  ok "No Spotify key in global trusted.gpg.d"
+fi
+
+# ---------------------------------------------------------------------------
+section "Shell"
+check "Default shell is zsh" \
+      'chsh -s "$(command -v zsh)"   then log out and back in' \
+      bash -c '[ "$(getent passwd "$USER" | cut -d: -f7)" = "$(command -v zsh)" ]'
+check "Oh My Zsh installed" \
+      'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"' \
+      test -d "$HOME/.oh-my-zsh"
+N_MISE=$(grep -c 'mise activate zsh' "$HOME/.zshrc" 2>/dev/null || true)
+if [ "${N_MISE:-0}" -eq 1 ]; then ok ".zshrc activates mise exactly once"
+else bad ".zshrc activates mise ${N_MISE:-0} times (want 1)" 'keep a single  eval "$(mise activate zsh)"  as the last line of ~/.zshrc'; fi
+if grep -q 'NVM_DIR' "$HOME/.zshrc" 2>/dev/null; then
+  bad ".zshrc still has nvm lines" "delete the NVM_DIR line and the two nvm.sh / bash_completion lines from ~/.zshrc"
+else ok ".zshrc has no nvm lines"; fi
+if [ -d "$HOME/.nvm" ]; then warn "~/.nvm still exists" "rm -rf ~/.nvm"; else ok "~/.nvm removed"; fi
+check "Hack Nerd Font installed (WezTerm font)" \
+      "download Hack from nerdfonts.com, unzip into ~/.local/share/fonts, then: fc-cache -f" \
+      bash -c 'fc-list | grep -qi "Hack Nerd Font"'
+
+# ---------------------------------------------------------------------------
+section "mise"
+check "mise installed" "curl https://mise.run | sh" has mise
+check "mise doctor reports no problems" "run: mise doctor   and read the 'problems' section" mise doctor
+for t in node npm go dart java python; do
+  p=$(command -v "$t" 2>/dev/null)
+  if [ -z "$p" ]; then bad "$t not found" "mise use -g $t   (npm comes with node)"
+  elif [[ "$p" == *"/mise/"* ]]; then ok "$t → mise"
+  else bad "$t → $p (not from mise)" "make sure eval \"\$(mise activate zsh)\" is the LAST line of ~/.zshrc, then open a new terminal"; fi
+done
+if mise ls --current --missing 2>/dev/null | grep -q .; then
+  bad "Tools in mise config.toml are not installed" "mise install"
+else
+  ok "All mise tools in config.toml are installed"
+fi
+
+# ---------------------------------------------------------------------------
+section "Command-line tools"
+# tool:how-to-install
+for entry in \
+  "git:sudo apt install git" "curl:sudo apt install curl" "unzip:sudo apt install unzip" \
+  "xclip:sudo apt install xclip" "gcc:sudo apt install build-essential" "g++:sudo apt install build-essential" \
+  "make:sudo apt install build-essential" "rg:sudo apt install ripgrep" "fdfind:sudo apt install fd-find" \
+  "lazygit:mise use -g lazygit" "tree-sitter:mise use -g tree-sitter" "python3:sudo apt install python3" \
+  "javac:mise use -g java@zulu-27.30.201.0" "rustc:curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh" \
+  "cargo:curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh" "rust-analyzer:rustup component add rust-analyzer" \
+  "ruby:sudo apt install ruby-full" "gem:sudo apt install ruby-full" "php:sudo apt install php-cli" \
+  "lua:sudo apt install lua5.4" "luarocks:sudo apt install luarocks" "composer:sudo apt install composer" \
+  "kotlin:mise use -g kotlin" "nvim:install the latest tarball into /opt (see Neovim section of your notes)" \
+  "wezterm:sudo apt install wezterm" "zsh:sudo apt install zsh" \
+  "claude:curl -fsSL https://claude.ai/install.sh | bash"; do
+  c=${entry%%:*}; fix=${entry#*:}
+  check "$c" "$fix" has "$c"
+done
+soft "chezmoi (dotfiles manager)" 'sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin' has chezmoi
+
+# ---------------------------------------------------------------------------
+section "Apps"
+# app "Name" command flatpak.id "fix"  -> installed as either a command or a flatpak
+app() {
+  if has "$2" || { [ -n "$3" ] && flatpak info "$3" >/dev/null 2>&1; }; then ok "$1"; else bad "$1" "$4"; fi
+}
+SM="install it from the Software Manager"
+app "Google Chrome"   google-chrome-stable ""                         "download the .deb from google.com/chrome and open it"
+app "Spotify"         spotify              ""                         "sudo apt install spotify-client"
+app "VSCode Insiders" code-insiders        ""                         "download the .deb from code.visualstudio.com/insiders and open it"
+app "Steam"           steam                ""                         "download the .deb from store.steampowered.com and open it"
+app "VLC"             vlc                  org.videolan.VLC           "$SM"
+app "OBS Studio"      obs                  com.obsproject.Studio      "$SM"
+app "Calibre"         calibre              com.calibre_ebook.calibre  "$SM"
+app "virt-manager"    virt-manager         ""                         "$SM"
+app "gThumb"          gthumb               org.gnome.gThumb           "$SM"
+app "Obsidian"        obsidian             md.obsidian.Obsidian       "$SM (flatpak)"
+app "Lutris"          lutris               net.lutris.Lutris          "$SM (flatpak)"
+app "Bottles"         bottles              com.usebottles.bottles     "$SM (flatpak)"
+app "Heroic"          heroic               com.heroicgameslauncher.hgl "$SM"
+
+# ---------------------------------------------------------------------------
+section "IDEs in /opt"
+for ide in "IntelliJ IDEA:jetbrains-idea" "Android Studio:android-studio"; do
+  name=${ide%%:*}; file="$HOME/.local/share/applications/${ide#*:}.desktop"
+  if [ ! -f "$file" ]; then
+    bad "$name: launcher missing" "re-create ${file/#$HOME/~} from your setup notes"; continue
+  fi
+  exe=$(grep -m1 '^Exec=' "$file" | cut -d= -f2 | cut -d' ' -f1)
+  icon=$(grep -m1 '^Icon=' "$file" | cut -d= -f2)
+  if [ -x "$exe" ] && [ -f "$icon" ]; then ok "$name launcher → $exe"
+  else bad "$name launcher points to a missing Exec/Icon ($exe)" "fix the Exec= and Icon= paths in ${file/#$HOME/~}"; fi
+  dir=${exe%/bin/*}
+  if [ "$(stat -c %U "$dir" 2>/dev/null)" = "$USER" ]; then ok "$name folder owned by $USER (self-update works)"
+  else warn "$name folder not owned by $USER (self-update may fail)" "sudo chown -R \$USER:\$USER $dir"; fi
+done
+
+# ---------------------------------------------------------------------------
+section "Configs present"
+for f in "$HOME/.config/wezterm/wezterm.lua" "$NVIM_CFG/init.lua" "$NVIM_CFG/lazy-lock.json" \
+         "$NVIM_CFG/colors/site-dar.lua" "$NVIM_CFG/lua/settings.lua" "$NVIM_CFG/lua/keymaps.lua" \
+         "$NVIM_CFG/lua/plugins/init.lua" "$NVIM_CFG/lua/plugins/code-runner.lua" \
+         "$HOME/.config/mise/config.toml"; do
+  check "${f/#$HOME/~}" "restore it from your dotfiles: chezmoi apply" test -f "$f"
+done
+
+# ---------------------------------------------------------------------------
+section "Neovim"
+NV=$(nvim --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
+if [ -n "$NV" ] && [ "$(printf '%s\n0.12\n' "$NV" | sort -V | head -1)" = "0.12" ]; then
+  ok "Neovim $NV (>= 0.12)"
+else
+  bad "Neovim ${NV:-missing} (want >= 0.12)" "re-run the 3 Neovim tarball commands from your notes (curl, tar into /opt, ln -sf)"
+fi
+N_HDR=$(grep -c 'This file contains general keymaps' "$NVIM_CFG/lua/keymaps.lua" 2>/dev/null || true)
+if [ "${N_HDR:-0}" -le 1 ]; then ok "keymaps.lua not duplicated"
+else bad "keymaps.lua is duplicated" "delete the second copy of the file contents (from the second header line down)"; fi
+if grep -q '\.nvm' "$NVIM_CFG/lua/plugins/init.lua" 2>/dev/null; then
+  bad "plugins/init.lua still references ~/.nvm" "point mdx_analyzer tsdk at Mason's typescript-language-server copy"
+else ok "plugins/init.lua has no ~/.nvm paths"; fi
+if grep -q 'ts-node' "$NVIM_CFG/lua/plugins/code-runner.lua" 2>/dev/null; then
+  warn "code-runner still uses ts-node" 'change  typescript = "ts-node"  to  typescript = "node"'
+else ok "code-runner runs TypeScript with node"; fi
+
+NV_OUT=$(timeout 60 nvim --headless "+qa" 2>&1)
+if [ -z "$NV_OUT" ]; then ok "Config loads with no errors (headless)"
+else bad "Config prints errors on startup: $(echo "$NV_OUT" | head -2 | tr '\n' ' ')" "open nvim and run :messages to see the full error"; fi
+
+missing_plugins=()
+for p in $(grep -oE '^\s*"[^"]+"' "$NVIM_CFG/lazy-lock.json" 2>/dev/null | tr -d ' "'); do
+  [ -d "$NVIM_DATA/lazy/$p" ] || missing_plugins+=("$p")
+done
+if [ ${#missing_plugins[@]} -eq 0 ]; then ok "All lazy-lock.json plugins installed"
+else bad "Missing plugins: ${missing_plugins[*]}" "in nvim: :Lazy restore"; fi
+
+missing_lsp=()
+for pkg in typescript-language-server eslint-lsp html-lsp css-lsp json-lsp clangd jdtls pyright \
+           lua-language-server ruby-lsp intelephense gopls mdx-analyzer; do
+  [ -d "$NVIM_DATA/mason/packages/$pkg" ] || missing_lsp+=("$pkg")
+done
+if [ ${#missing_lsp[@]} -eq 0 ]; then ok "All Mason language servers installed"
+else bad "Missing Mason servers: ${missing_lsp[*]}" "in nvim: :MasonInstall ${missing_lsp[*]}   (errors: :MasonLog)"; fi
+check "TypeScript lib for MDX (tsdk) exists" "in nvim: :MasonInstall typescript-language-server" \
+      test -f "$NVIM_DATA/mason/packages/typescript-language-server/node_modules/typescript/lib/tsserver.js"
+
+missing_ts=()
+for lang in javascript typescript tsx json html css c cpp rust python lua ruby php go java \
+            vim vimdoc query markdown markdown_inline bash toml yaml; do
+  ls "$NVIM_DATA"/site/parser/"$lang".so >/dev/null 2>&1 || missing_ts+=("$lang")
+done
+if [ ${#missing_ts[@]} -eq 0 ]; then ok "All treesitter parsers installed"
+else bad "Missing treesitter parsers: ${missing_ts[*]}" "in nvim: :TSInstall ${missing_ts[*]}"; fi
+
+# ---------------------------------------------------------------------------
+printf "\n${B}Summary:${N} ${G}%d ok${N}  ${R}%d failed${N}  ${Y}%d warnings${N}\n" "$PASS" "$FAIL" "$WARN"
+[ "$FAIL" -eq 0 ] && printf "${G}All green.${N}\n"
+exit "$FAIL"

@@ -1,0 +1,14 @@
+[tools]
+dart = "latest"
+dotnet = "8"
+go = "latest"
+java = "zulu-27.30.201.0"
+kotlin = "latest"
+lazygit = "latest"
+node = "lts"
+"npm:typescript" = "latest"
+python = "3.12"
+tree-sitter = "latest"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]
