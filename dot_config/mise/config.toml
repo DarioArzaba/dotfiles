@@ -1,6 +1,5 @@
 [tools]
 dart = "latest"
-dotnet = "8"
 go = "latest"
 java = "zulu-27.30.201.0"
 kotlin = "latest"
