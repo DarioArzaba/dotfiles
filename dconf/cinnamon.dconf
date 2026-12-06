@@ -1,0 +1,109 @@
+[/]
+desklet-snap-interval=25
+enabled-applets=['panel1:left:1:separator@cinnamon.org:1', 'panel1:left:2:grouped-window-list@cinnamon.org:2', 'panel1:right:1:systray@cinnamon.org:3', 'panel1:right:2:xapp-status@cinnamon.org:4', 'panel1:right:3:notifications@cinnamon.org:5', 'panel1:right:4:printers@cinnamon.org:6', 'panel1:right:5:removable-drives@cinnamon.org:7', 'panel1:right:8:keyboard@cinnamon.org:8', 'panel1:right:9:favorites@cinnamon.org:9', 'panel1:right:10:network@cinnamon.org:10', 'panel1:right:11:sound@cinnamon.org:11', 'panel1:right:7:power@cinnamon.org:12', 'panel1:right:12:calendar@cinnamon.org:13', 'panel1:right:13:cornerbar@cinnamon.org:14', 'panel1:right:0:weather@mockturtl:18', 'panel1:left:0:Cinnamenu@json:19']
+enabled-desklets=@as []
+favorite-apps=['nemo.desktop', 'android-studio.desktop', 'ai.storyteller.artcraft-launcher.desktop', 'com.usebottles.bottles.desktop:flatpak', 'org.gnome.Calculator.desktop', 'org.gnome.Calendar.desktop', 'calibre-gui.desktop', 'org.gnome.DiskUtility.desktop', 'google-chrome.desktop', 'com.heroicgameslauncher.hgl.desktop:flatpak', 'net.lutris.Lutris.desktop:flatpak', 'nvim.desktop', 'md.obsidian.Obsidian.desktop:flatpak', 'com.obsproject.Studio.desktop:flatpak', 'ai.storyteller.pdfcraft.desktop', 'com.microsoft.VSCodeInsiders.desktop', 'vlc.desktop', 'com.nexusmods.vortex.desktop', 'org.x.Warpinator.desktop', 'org.gnome.baobab.desktop', 'gufw.desktop', 'nvidia-settings.desktop', 'mintinstall.desktop', 'cinnamon-settings-startup.desktop', 'org.gnome.SystemMonitor.desktop', 'cinnamon-settings.desktop', 'org.wezfurlong.wezterm.desktop', 'virt-manager.desktop', 'qdirstat.desktop', 'cinnamon-display-panel.desktop', 'steam.desktop', 'mintdrivers.desktop', 'spotify.desktop', 'org.gnome.Screenshot.desktop', 'jetbrains-idea.desktop']
+next-applet-id=22
+panel-edit-mode=false
+panel-launchers=['DEPRECATED']
+panel-zone-icon-sizes='[{"panelId": 1, "left": 0, "center": 0, "right": 24}]'
+panel-zone-symbolic-icon-sizes='[{"panelId": 1, "left": 21, "center": 28, "right": 18}]'
+panels-height=['1:38']
+window-effect-speed=1
+
+[desktop/a11y/keyboard]
+bouncekeys-delay=300
+mousekeys-accel-time=300
+mousekeys-init-delay=300
+mousekeys-max-speed=10
+slowkeys-delay=300
+
+[desktop/a11y/mouse]
+dwell-threshold=10
+dwell-time=1.2
+secondary-click-time=1.2
+
+[desktop/background]
+picture-options='zoom'
+picture-uri='file:///usr/share/backgrounds/linuxmint-wallpapers/rapciu_pearl.png'
+
+[desktop/background/slideshow]
+delay=15
+image-source='xml:///usr/share/cinnamon-background-properties/linuxmint-wallpapers.xml'
+
+[desktop/input-sources]
+sources=[('xkb', 'us')]
+
+[desktop/interface]
+cursor-size=26
+cursor-theme='Yaru'
+gtk-theme='Mint-Modern-Office-Night'
+icon-theme='Mint-L-Aqua'
+text-scaling-factor=1.0
+
+[desktop/media-handling]
+autorun-x-content-ignore=['x-content/image-dcf']
+autorun-x-content-open-folder=@as []
+autorun-x-content-start-app=['x-content/unix-software', 'x-content/image-dcf']
+
+[desktop/peripherals/mouse]
+double-click=400
+drag-threshold=8
+natural-scroll=false
+speed=0.69327731092436973
+
+[desktop/peripherals/touchpad]
+natural-scroll=false
+speed=0.14705882352941169
+
+[desktop/screensaver]
+default-message='Go on, do great things...'
+layout-group=0
+lock-enabled=false
+use-custom-format=false
+
+[desktop/session]
+idle-delay=uint32 0
+
+[desktop/sound]
+event-sounds=false
+
+[gestures]
+enabled=true
+pinch-percent-threshold=uint32 40
+swipe-down-2='PUSH_TILE_DOWN::end'
+swipe-down-3='TOGGLE_DESKTOP::::end'
+swipe-down-4='VOLUME_DOWN::end'
+swipe-left-2='PUSH_TILE_LEFT::end'
+swipe-left-3='WORKSPACE_NEXT::end'
+swipe-left-4='WINDOW_WORKSPACE_PREVIOUS::end'
+swipe-percent-threshold=uint32 45
+swipe-right-2='PUSH_TILE_RIGHT::end'
+swipe-right-3='WORKSPACE_PREVIOUS::end'
+swipe-right-4='WINDOW_WORKSPACE_NEXT::end'
+swipe-up-2='PUSH_TILE_UP::end'
+swipe-up-3='TOGGLE_OVERVIEW::::end'
+swipe-up-4='VOLUME_UP::end'
+tap-3=''
+
+[muffin]
+experimental-features=['scale-monitor-framebuffer', 'x11-randr-fractional-scaling']
+
+[settings-daemon/peripherals/touchscreen]
+orientation-lock=true
+
+[settings-daemon/plugins/color]
+night-light-last-coordinates=(19.399999999999999, -99.150000000000006)
+
+[settings-daemon/plugins/power]
+idle-dim-battery=false
+lid-close-ac-action='blank'
+lid-close-battery-action='blank'
+lock-on-suspend=false
+sleep-display-ac=0
+sleep-display-battery=0
+sleep-inactive-ac-timeout=0
+sleep-inactive-battery-timeout=0
+
+[theme]
+name='Orchidea'

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Files outside $HOME + group membership. Reruns when system/xkb-custom changes.
+# xkb-custom hash: {{ include "system/xkb-custom" | sha256sum }}
+set -euo pipefail
+echo "==> [50] system files"
+
+# Caps Lock delay fix (layout is applied at login by ~/.config/autostart/custom-setter.sh.desktop)
+sudo install -m 644 "{{ .chezmoi.sourceDir }}/system/xkb-custom" /usr/share/X11/xkb/symbols/custom
+
+# virt-manager access (takes effect after logging out and back in)
+id -nG | grep -qw libvirt || sudo usermod -aG libvirt "$USER"
+sudo systemctl enable --now libvirtd.socket

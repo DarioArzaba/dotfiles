@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Installs every tool in ~/.config/mise/config.toml. Reruns whenever that file changes.
+# mise config hash: {{ include "dot_config/mise/config.toml" | sha256sum }}
+set -euo pipefail
+echo "==> [60] mise tools"
+export PATH="$HOME/.local/bin:$PATH"
+
+mise trust --yes "$HOME/.config/mise/config.toml" >/dev/null 2>&1 || true
+mise install --yes
+mise reshim

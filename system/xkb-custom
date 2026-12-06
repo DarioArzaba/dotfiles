@@ -1,0 +1,16 @@
+default
+xkb_symbols "us" {
+
+    include "us"
+
+    replace key <CAPS> {
+        type="ALPHABETIC",
+        repeat=No,
+        symbols[Group1] = [ Shift_Lock, Shift_Lock ],
+        actions[Group1] = [ LockMods(modifiers=Shift),
+                            LockMods(mods=Shift+Lock, affect=unlock) ]
+    };
+
+    modifier_map Shift { Shift_Lock };
+
+};

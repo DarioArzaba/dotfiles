@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Cinnamon settings (themes, panels, keybinds). Reruns when dconf/cinnamon.dconf changes.
+# Save current settings into the repo with:  dconf dump /org/cinnamon/ > "$(chezmoi source-path)/dconf/cinnamon.dconf"
+# cinnamon.dconf hash: {{ include "dconf/cinnamon.dconf" | sha256sum }}
+set -euo pipefail
+echo "==> [85] cinnamon settings"
+dconf load /org/cinnamon/ < "{{ .chezmoi.sourceDir }}/dconf/cinnamon.dconf"

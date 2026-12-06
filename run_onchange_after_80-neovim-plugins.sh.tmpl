@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Neovim plugins, language servers and treesitter parsers. Reruns when lazy-lock.json changes.
+# lazy-lock hash: {{ include "dot_config/nvim/lazy-lock.json" | sha256sum }}
+set -euo pipefail
+echo "==> [80] neovim plugins / LSPs / parsers"
+# Mason needs node, go, java, ruby... from mise and cargo
+export PATH="$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+
+# Plugins at the exact commits in lazy-lock.json
+nvim --headless "+Lazy! restore" +qa
+
+# Language servers (headless :MasonInstall waits until done)
+nvim --headless -c "MasonInstall typescript-language-server eslint-lsp html-lsp css-lsp json-lsp \
+  clangd jdtls pyright lua-language-server ruby-lsp intelephense gopls mdx-analyzer" -c qa
+
+# Treesitter parsers (main branch: install() is async, so wait for it)
+nvim --headless -c 'lua require("nvim-treesitter").install({
+  "javascript","typescript","tsx","json","html","css","c","cpp","rust","python","lua","ruby","php",
+  "go","java","vim","vimdoc","query","markdown","markdown_inline","bash","toml","yaml"
+}):wait(600000)' -c qa
