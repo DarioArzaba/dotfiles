@@ -33,33 +33,8 @@ What's managed:
    * Driver Manager: select `nvidia-driver-XXX-open` (instead of Nouveau), apply and **reboot**.
    * Update Manager: install all updates.
    * Timeshift: set up weekly snapshots.
-3. Make sure git is installed (chezmoi uses it to clone this repo):
 
-```bash
-sudo apt install -y git
-```
-
-4. Install chezmoi, clone this repo and apply everything. It asks for your sudo password and, at `chsh`, your login password. Mason and the treesitter might take a bit:
-
-```bash
-sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply DarioArzaba
-```
-
-5. **Log out and back in** (zsh as login shell, libvirt group and the Caps Lock layout only take effect on a new session), open WezTerm and run:
-
-```bash
-check-setup
-```
-
-Everything should be green. Each red line prints a `↳ fix:` hint.
-
-6. To push changes from this machine later, sign in to GitHub once (choose **HTTPS**, **Yes** to authenticate Git, **Login with a web browser**):
-
-```bash
-gh auth login
-```
-
-### Manual steps
+## Manual steps
 
 These can't be scripted (licenses, logins, GUI-only settings or no stable download URL):
 
@@ -88,7 +63,35 @@ sudo chown -R $USER:$USER /opt/android-studio
 9. **OBS:** Settings → Output → Recording → Advanced: Hybrid MP4, NVIDIA NVENC AV1, libfdk AAC, CQP 20, keyframe interval 2, P5, HQ, two passes, B-frames 2.
 10. **Obsidian:** apply my theme [Arzaba](https://github.com/DarioArzaba/Obsidian-Theme-Arzaba) and install plugins.
 
-## Usage
+## Chezmoi
+
+Make sure git is installed (chezmoi uses it to clone this repo):
+
+```bash
+sudo apt install -y git
+```
+
+Install chezmoi, clone this repo and apply everything. It asks for your sudo password and, at `chsh`, your login password. Mason and the treesitter might take a bit:
+
+```bash
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply DarioArzaba
+```
+
+**Log out and back in** (zsh as login shell, libvirt group and the Caps Lock layout only take effect on a new session), open WezTerm and run:
+
+```bash
+check-setup
+```
+
+Everything should be green. Each red line prints a `↳ fix:` hint.
+
+To push changes from this machine later, sign in to GitHub once (choose **HTTPS**, **Yes** to authenticate Git, **Login with a web browser**):
+
+```bash
+gh auth login
+```
+
+## Additional Usage
 
 Chezmoi keeps a copy of every file in `~/.local/share/chezmoi` (`chezmoi cd` opens a shell there). Your real files stay where they are; `chezmoi apply` writes the repo's version over them and runs the scripts.
 
